@@ -189,7 +189,7 @@ const Help = () => {
         </div>
         <div className="pt-2">
           <a
-            href="/contact"
+            href="#contact"
             className="inline-flex px-4 py-2 rounded-xl text-xs font-bold text-white bg-primary-500 hover:bg-primary-600 transition-colors shadow-md shadow-primary-500/10"
           >
             Open Support Ticket

@@ -10,6 +10,7 @@ const resumeRoutes = require('./routes/resume');
 const jobRoutes = require('./routes/jobs');
 const applicationRoutes = require('./routes/applications');
 const contactRoutes = require('./routes/contact');
+const adminRoutes = require('./routes/admin'); // Added Admin router
 
 // Load environment variables from .env file
 dotenv.config();
@@ -42,6 +43,10 @@ connectDB().then(async () => {
     // Automatically seed jobs if the database collection is empty!
     // Passing false ensures it doesn't clear the database on every server restart.
     await seedJobs(false);
+    
+    // Initialize background Auto-Apply cron engine
+    const { initAutoApplyScheduler } = require('./utils/autoApplyScheduler');
+    initAutoApplyScheduler();
   } catch (err) {
     console.error('⚠️ Job seeding on startup failed:', err.message);
   }
@@ -65,6 +70,9 @@ app.use('/api/applications', applicationRoutes);
 
 // Mount Contact routes (Support contact forms stored in DB)
 app.use('/api/contact', contactRoutes);
+
+// Mount Administrative routes
+app.use('/api/admin', adminRoutes);
 
 // ==========================================
 // 🏠 Root Endpoint & Error Handling

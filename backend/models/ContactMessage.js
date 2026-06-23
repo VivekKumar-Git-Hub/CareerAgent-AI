@@ -30,6 +30,10 @@ const ContactMessageSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Please provide your message'],
       trim: true
+    },
+    isResolved: {
+      type: Boolean,
+      default: false
     }
   },
   {

@@ -139,8 +139,73 @@ const getSavedJobs = async (req, res) => {
   }
 };
 
+/**
+ * @desc    Toggle auto-apply status on a job (Saves reference in User schema)
+ * @route   POST /api/jobs/:id/auto-apply
+ * @access  Private (Protected by JWT middleware)
+ */
+const toggleAutoApply = async (req, res) => {
+  try {
+    const jobId = req.params.id;
+
+    // Check if the job exists in the collection first
+    const job = await Job.findById(jobId);
+    if (!job) {
+      return res.status(404).json({
+        success: false,
+        message: 'The job you are trying to configure does not exist.'
+      });
+    }
+
+    // Get current logged-in user
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User profile not found'
+      });
+    }
+
+    // Initialize autoApplyJobs array if not already present
+    if (!user.autoApplyJobs) {
+      user.autoApplyJobs = [];
+    }
+
+    // Check if the job is already opted for auto-apply
+    const isAlreadyOpted = user.autoApplyJobs.includes(jobId);
+    let message = '';
+
+    if (isAlreadyOpted) {
+      // If already opted, remove it (Toggle off)
+      user.autoApplyJobs = user.autoApplyJobs.filter((id) => id.toString() !== jobId);
+      message = 'Auto-apply disabled for this job.';
+    } else {
+      // If not opted, add it (Toggle on)
+      user.autoApplyJobs.push(jobId);
+      message = 'Auto-apply enabled for this job! It will automatically submit if your match score is >= 70% and the deadline is near.';
+    }
+
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message,
+      isAutoApplyEnabled: !isAlreadyOpted,
+      autoApplyJobs: user.autoApplyJobs
+    });
+  } catch (error) {
+    console.error('Toggle Auto Apply Job Error:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to toggle auto-apply status.',
+      error: error.message
+    });
+  }
+};
+
 module.exports = {
   getAllJobs,
   saveJob,
-  getSavedJobs
+  getSavedJobs,
+  toggleAutoApply
 };

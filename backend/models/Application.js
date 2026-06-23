@@ -23,9 +23,14 @@ const ApplicationSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['Applied', 'Reviewing', 'Shortlisted', 'Rejected'],
+      enum: ['Applied', 'Under Review', 'Reviewing', 'Shortlisted', 'Rejected', 'Hired'],
       default: 'Applied',
       required: true
+    },
+    applicationType: {
+      type: String,
+      enum: ['Manual', 'Auto Applied'],
+      default: 'Manual'
     },
     appliedAt: {
       type: Date,

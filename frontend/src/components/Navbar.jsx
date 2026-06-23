@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Menu, X, LayoutDashboard, Bookmark, User, LogOut, Sun, Moon, Briefcase, Info, Mail, HelpCircle } from 'lucide-react';
+import { Menu, X, LayoutDashboard, Bookmark, User, LogOut, Sun, Moon, Briefcase, Info, Mail, HelpCircle, ShieldCheck } from 'lucide-react';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -16,6 +16,7 @@ const Navbar = () => {
 
   const navItems = [
     { name: 'Dashboard', path: '/', icon: LayoutDashboard },
+    ...(user && user.role === 'admin' ? [{ name: 'Admin Panel', path: '/admin', icon: ShieldCheck }] : []),
     { name: 'Saved Jobs', path: '/saved', icon: Bookmark },
     { name: 'Applied Jobs', path: '/applied-jobs', icon: Briefcase },
     { name: 'Profile', path: '/profile', icon: User },

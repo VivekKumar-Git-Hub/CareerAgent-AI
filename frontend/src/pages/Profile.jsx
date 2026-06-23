@@ -41,7 +41,7 @@ const Profile = () => {
   const hasUploadedResume = userSkills.length > 0;
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto">
+    <div className="space-y-6 w-full">
       
       {/* Header Banner */}
       <div className="bg-gradient-to-r from-primary-500/10 to-indigo-500/10 dark:from-primary-600/5 dark:to-indigo-600/5 p-6 rounded-2xl border border-slate-100 dark:border-slate-850 flex items-center justify-between transition-colors">

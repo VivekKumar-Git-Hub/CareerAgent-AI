@@ -35,10 +35,21 @@ const UserSchema = new mongoose.Schema(
       type: [String],
       default: [] // Stores extracted skills (e.g. ['React', 'Node.js'])
     },
+    role: {
+      type: String,
+      enum: ['user', 'admin'],
+      default: 'user'
+    },
     savedJobs: [
       {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Job' // References the Job model for saving/bookmarking
+      }
+    ],
+    autoApplyJobs: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Job' // References the Job model for auto-apply preference
       }
     ]
   },

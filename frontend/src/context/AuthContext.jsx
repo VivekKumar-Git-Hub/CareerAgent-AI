@@ -94,7 +94,9 @@ export const AuthProvider = ({ children }) => {
           _id: res.data.data._id,
           name: res.data.data.name,
           email: res.data.data.email,
-          skills: res.data.data.skills
+          skills: res.data.data.skills,
+          role: res.data.data.role,
+          autoApplyJobs: res.data.data.autoApplyJobs || []
         });
         return { success: true };
       }
@@ -122,7 +124,9 @@ export const AuthProvider = ({ children }) => {
           _id: res.data.data._id,
           name: res.data.data.name,
           email: res.data.data.email,
-          skills: res.data.data.skills
+          skills: res.data.data.skills,
+          role: res.data.data.role,
+          autoApplyJobs: res.data.data.autoApplyJobs || []
         });
         return { success: true };
       }
@@ -157,6 +161,19 @@ export const AuthProvider = ({ children }) => {
     });
   };
 
+  /**
+   * Reactive helper to update auto-applied jobs list in local state
+   */
+  const updateAutoApply = (newAutoApplyJobs) => {
+    setUser(prev => {
+      if (!prev) return null;
+      return {
+        ...prev,
+        autoApplyJobs: newAutoApplyJobs
+      };
+    });
+  };
+
   // Values made available to all consumer components
   const value = {
     user,
@@ -168,7 +185,8 @@ export const AuthProvider = ({ children }) => {
     register,
     login,
     logout,
-    updateSkills
+    updateSkills,
+    updateAutoApply
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -56,4 +56,20 @@ const protect = async (req, res, next) => {
   }
 };
 
-module.exports = { protect };
+/**
+ * Admin Authorization Middleware
+ * Restricts access to administrative resources to users with role === 'admin'.
+ * Assumes 'protect' middleware has run successfully and set 'req.user'.
+ */
+const adminOnly = (req, res, next) => {
+  if (req.user && req.user.role === 'admin') {
+    next();
+  } else {
+    return res.status(403).json({
+      success: false,
+      message: 'Forbidden. Admin privileges are required to access this resource.'
+    });
+  }
+};
+
+module.exports = { protect, adminOnly };

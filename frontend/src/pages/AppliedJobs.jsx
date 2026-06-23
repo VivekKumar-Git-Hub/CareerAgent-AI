@@ -70,9 +70,12 @@ const AppliedJobs = () => {
       case 'Shortlisted':
         return 'bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-900/50 text-green-700 dark:text-green-400';
       case 'Reviewing':
+      case 'Under Review':
         return 'bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-900/50 text-blue-700 dark:text-blue-400';
       case 'Rejected':
         return 'bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-400';
+      case 'Hired':
+        return 'bg-purple-50 dark:bg-purple-950/20 border-purple-200 dark:border-purple-900/50 text-purple-700 dark:text-purple-400 font-extrabold animate-pulse';
       default: // 'Applied'
         return 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/50 text-amber-700 dark:text-amber-400';
     }
@@ -151,8 +154,10 @@ const AppliedJobs = () => {
             <option value="All">All Statuses</option>
             <option value="Applied">Applied</option>
             <option value="Reviewing">Reviewing</option>
+            <option value="Under Review">Under Review</option>
             <option value="Shortlisted">Shortlisted</option>
             <option value="Rejected">Rejected</option>
+            <option value="Hired">Hired</option>
           </select>
         </div>
 
@@ -190,7 +195,7 @@ const AppliedJobs = () => {
           </div>
           {applications.length === 0 && (
             <button
-              onClick={() => navigate('/')}
+              onClick={() => navigate('/jobs')}
               className="inline-flex justify-center items-center gap-2 py-2.5 px-5 border border-transparent text-xs font-bold rounded-xl text-white bg-primary-500 hover:bg-primary-600 transition-colors shadow-md shadow-primary-500/10 active:scale-[0.98] mt-2"
             >
               Explore Matches
@@ -239,6 +244,17 @@ const AppliedJobs = () => {
                   {/* Actions & Badges */}
                   <div className="flex items-center flex-wrap gap-3 flex-shrink-0">
                     
+                    {/* Application Type Badge */}
+                    {app.applicationType && (
+                      <span className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[10px] font-extrabold uppercase tracking-wider ${
+                        app.applicationType === 'Auto Applied'
+                          ? 'bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/20 dark:to-teal-950/20 border-emerald-250/50 dark:border-emerald-900/50 text-emerald-700 dark:text-emerald-400 shadow-sm shadow-emerald-500/5'
+                          : 'bg-slate-50 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800 text-slate-650 dark:text-slate-400'
+                      }`}>
+                        {app.applicationType === 'Auto Applied' ? '🤖 Auto Applied' : '👤 Manual Apply'}
+                      </span>
+                    )}
+
                     {/* Match Score Badge */}
                     <span className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border text-xs font-bold ${getMatchScoreStyle(app.matchScore)}`}>
                       <Sparkles className="w-3.5 h-3.5 text-yellow-500" />

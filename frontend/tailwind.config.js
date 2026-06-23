@@ -8,24 +8,38 @@ export default {
   theme: {
     extend: {
       colors: {
-        // High-quality modern SaaS color palettes
+        // Exact Soft Lavender SaaS Color Palette
         primary: {
-          50: '#f0f9ff',
-          100: '#e0f2fe',
-          500: '#0284c7', // Slate Blue Accent
-          600: '#0369a1',
-          700: '#075985',
+          50: '#F5F3FF',
+          100: '#DDD6FE',
+          300: '#C084FC',
+          500: '#8B5CF6', // Main Primary
+          600: '#7C3AED', // Accent Primary
+          700: '#6D28D9',
         },
-        darkBg: {
-          DEFAULT: '#0B0F19', // Sleek dark slate
-          card: '#151D30',    // Glowing card backgrounds
+        lavenderBg: {
+          DEFAULT: '#F8F7FF',
+          light: '#F5F3FF',
+          white: '#FFFFFF',
+        },
+        lavenderText: {
+          primary: '#111827',
+          secondary: '#4B5563',
         }
       },
       fontFamily: {
-        sans: ['Outfit', 'Inter', 'sans-serif'], // Premium custom typography
+        sans: ['Poppins', 'Inter', 'sans-serif'], // Poppins & Inter premium typography
       },
       animation: {
-        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+        'float': 'float 6s ease-in-out infinite',
+        'float-delayed': 'float 6s ease-in-out infinite 2s',
+      },
+      keyframes: {
+        float: {
+          '0%, 100%': { transform: 'translateY(0px)' },
+          '50%': { transform: 'translateY(-12px)' },
+        }
       }
     },
   },

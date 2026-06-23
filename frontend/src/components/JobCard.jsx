@@ -16,6 +16,7 @@ import {
   X,
   FileCheck
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 /**
  * JobCard Component
@@ -25,7 +26,7 @@ import {
  *  - Required/matched/missing skill badges
  *  - Expandable job description accordion
  *  - Primary Action: "Apply Internally" (Emerald green, updates DB, shows AI match explanation in success modal)
- *  - Secondary Action: "Apply on Company Site" (Blue/Indigo external link redirect)
+ *  - Secondary Action: "Apply on Naukri.com" (Vibrant blue external Naukri redirect)
  */
 const JobCard = ({ 
   job, 
@@ -34,6 +35,8 @@ const JobCard = ({
   onSaveToggle,
   onApplySuccess 
 }) => {
+  const { user, updateAutoApply } = useAuth();
+  
   const [isSaved, setIsSaved] = useState(initialIsSaved);
   const [saving, setSaving] = useState(false);
   
@@ -45,6 +48,9 @@ const JobCard = ({
   const [showDetails, setShowDetails] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [appliedDetails, setAppliedDetails] = useState(null);
+  
+  // Auto-Apply toggling state
+  const [togglingAutoApply, setTogglingAutoApply] = useState(false);
 
   const navigate = useNavigate();
 
@@ -123,6 +129,25 @@ const JobCard = ({
   };
 
   // ==========================================
+  // 🔌 Auto-Apply Toggle Action
+  // ==========================================
+  const handleToggleAutoApply = async (e) => {
+    e.stopPropagation();
+    if (!user) return;
+    setTogglingAutoApply(true);
+    try {
+      const res = await axios.post(`/api/jobs/${_id}/auto-apply`);
+      if (res.data.success) {
+        updateAutoApply(res.data.autoApplyJobs);
+      }
+    } catch (err) {
+      console.error('Failed to toggle auto-apply preference:', err.message);
+    } finally {
+      setTogglingAutoApply(false);
+    }
+  };
+
+  // ==========================================
   // 🚀 Feature 1: Apply Internally
   // ==========================================
   const handleInternalApply = async (e) => {
@@ -150,7 +175,7 @@ const JobCard = ({
   };
 
   // ==========================================
-  // 🚀 Feature 3: External Apply (Company Site)
+  // 🚀 Feature 3: External Apply (Naukri.com)
   // ==========================================
   const handleExternalApply = (e) => {
     e.stopPropagation();
@@ -286,8 +311,37 @@ const JobCard = ({
       </div>
 
       {/* Action Buttons Row */}
-      <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800/50 space-y-3">
+      <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800/50 space-y-3.5">
         
+        {/* Auto-Apply sliding toggle row */}
+        {user && (
+          <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50/70 dark:bg-slate-900/30 border border-slate-150/40 dark:border-slate-800/60 text-xs transition-all duration-200">
+            <span className="text-slate-700 dark:text-slate-300 flex items-center gap-2 font-bold">
+              <Sparkles className="w-4 h-4 text-amber-500 animate-pulse" />
+              Auto-Apply Automation
+            </span>
+            <div className="flex items-center gap-2.5">
+              <span className={`text-[10px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded ${
+                user.autoApplyJobs?.includes(_id)
+                  ? 'bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-400'
+                  : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+              }`}>
+                {user.autoApplyJobs?.includes(_id) ? 'Enabled' : 'Disabled'}
+              </span>
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={user.autoApplyJobs?.includes(_id)}
+                  onChange={handleToggleAutoApply}
+                  disabled={togglingAutoApply}
+                  className="sr-only peer"
+                />
+                <div className="w-9 h-5 bg-slate-200 dark:bg-slate-700 rounded-full peer peer-focus:ring-2 peer-focus:ring-emerald-500/20 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-350 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:after:bg-slate-100 peer-checked:bg-emerald-500"></div>
+              </label>
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           
           {/* Action 1: Apply Internally (Primary) */}
@@ -319,14 +373,14 @@ const JobCard = ({
             </button>
           )}
 
-          {/* Action 2: Apply on Company Site (Secondary) */}
+          {/* Action 2: Apply on Naukri.com (Secondary) */}
           {applyLink ? (
             <button
               onClick={handleExternalApply}
-              className="group flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold text-white rounded-xl bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 shadow-md shadow-blue-500/10 dark:shadow-blue-900/20 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 w-full"
+              className="group flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold text-white rounded-xl bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-850 shadow-md shadow-blue-600/10 dark:shadow-blue-900/25 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 w-full"
             >
               <ExternalLink className="w-4 h-4 text-blue-100 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              Apply on Company Site
+              Apply on Naukri.com
             </button>
           ) : (
             <button
@@ -421,7 +475,7 @@ const JobCard = ({
               <button
                 onClick={() => {
                   setShowSuccessModal(false);
-                  navigate('/applied-jobs');
+                  navigate('/applications');
                 }}
                 className="flex-1 py-2.5 px-4 text-xs font-bold text-white bg-primary-500 hover:bg-primary-600 rounded-xl shadow-md transition-all active:scale-[0.98] text-center"
               >

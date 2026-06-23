@@ -22,7 +22,8 @@ const SavedJobs = () => {
     try {
       const res = await axios.get('/api/jobs/saved');
       if (res.data.success) {
-        setSavedJobs(res.data.data || []);
+        const validJobs = (res.data.data || []).filter(Boolean);
+        setSavedJobs(validJobs);
       }
       
       const appliedRes = await axios.get('/api/applications/my-applications');
@@ -49,7 +50,7 @@ const SavedJobs = () => {
   const handleSaveToggle = (jobId, isSaved) => {
     if (!isSaved) {
       // If it is unsaved, filter it out from the display list instantly
-      setSavedJobs(prev => prev.filter(job => job._id.toString() !== jobId.toString()));
+      setSavedJobs(prev => prev.filter(job => job && job._id && job._id.toString() !== jobId.toString()));
     }
   };
 
@@ -101,7 +102,7 @@ const SavedJobs = () => {
             </p>
           </div>
           <button
-            onClick={() => navigate('/')}
+            onClick={() => window.location.hash = '#dashboard'}
             className="inline-flex justify-center items-center gap-2 py-2.5 px-5 border border-transparent text-xs font-semibold rounded-xl text-white bg-primary-500 hover:bg-primary-600 transition-colors shadow-md shadow-primary-500/10 active:scale-[0.98] mt-2"
           >
             <LayoutDashboard className="w-4 h-4" /> Go to Dashboard

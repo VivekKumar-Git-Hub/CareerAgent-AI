@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { LayoutDashboard, Bookmark, User, LogOut, Sun, Moon, Briefcase, Info, Mail, HelpCircle } from 'lucide-react';
+import { LayoutDashboard, Bookmark, User, LogOut, Sun, Moon, Briefcase, Info, Mail, HelpCircle, ShieldCheck } from 'lucide-react';
 
 const Sidebar = () => {
   const { user, logout, theme, toggleTheme } = useAuth();
@@ -14,6 +14,7 @@ const Sidebar = () => {
 
   const navItems = [
     { name: 'Dashboard', path: '/', icon: LayoutDashboard },
+    ...(user && user.role === 'admin' ? [{ name: 'Admin Panel', path: '/admin', icon: ShieldCheck }] : []),
     { name: 'Saved Jobs', path: '/saved', icon: Bookmark },
     { name: 'Applied Jobs', path: '/applied-jobs', icon: Briefcase },
     { name: 'Profile', path: '/profile', icon: User },

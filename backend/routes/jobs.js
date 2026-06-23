@@ -3,7 +3,8 @@ const router = express.Router();
 const {
   getAllJobs,
   saveJob,
-  getSavedJobs
+  getSavedJobs,
+  toggleAutoApply
 } = require('../controllers/jobController');
 const { protect } = require('../middleware/auth');
 
@@ -21,5 +22,8 @@ router.get('/', protect, getAllJobs);
 
 // Route to toggle save/bookmark status on a job (Protected)
 router.post('/:id/save', protect, saveJob);
+
+// Route to toggle auto-apply status on a job (Protected)
+router.post('/:id/auto-apply', protect, toggleAutoApply);
 
 module.exports = router;

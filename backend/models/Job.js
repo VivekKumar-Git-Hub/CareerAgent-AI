@@ -50,6 +50,13 @@ const JobSchema = new mongoose.Schema(
       type: Number,
       required: [true, 'Please provide the region priority (1 = India first, 2 = International)'],
       default: 1 // default to India-first
+    },
+    deadline: {
+      type: Date
+    },
+    isActive: {
+      type: Boolean,
+      default: true
     }
   },
   {

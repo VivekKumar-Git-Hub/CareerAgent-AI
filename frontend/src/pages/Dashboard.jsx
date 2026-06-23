@@ -1,9 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import ResumeUpload from '../components/ResumeUpload';
 import JobCard from '../components/JobCard';
-import { Search, MapPin, Sparkles, SlidersHorizontal, AlertTriangle, FileText, CheckCircle2 } from 'lucide-react';
+import { 
+  Sparkles, 
+  FileText, 
+  CheckCircle2, 
+  TrendingUp, 
+  Cpu, 
+  Award, 
+  Zap, 
+  ArrowRight,
+  Send,
+  AlertTriangle 
+} from 'lucide-react';
+import { motion } from 'framer-motion';
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -12,35 +24,40 @@ const Dashboard = () => {
   const [appliedJobIds, setAppliedJobIds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  
-  // Search & Filter state
-  const [searchTerm, setSearchTerm] = useState('');
-  const [locationFilter, setLocationFilter] = useState('');
-  const [regionFilter, setRegionFilter] = useState('all');
 
-  // ==========================================
-  // 🔌 Fetch Recommendations & User Details
-  // ==========================================
   const fetchRecommendations = async () => {
     setLoading(true);
     setError('');
+    
+    // 1. Fetch matching recommendations
     try {
-      // 1. Fetch matching recommendations
       const recRes = await axios.get('/api/resume/recommendations');
       if (recRes.data.success) {
         setRecommendations(recRes.data.data.recommendations || []);
       }
+    } catch (err) {
+      console.error('Fetch Recommendations Error:', err.message);
+      setError('Could not connect to the recommendations server. Please ensure MongoDB is running.');
+    }
 
-      // 2. Fetch user's saved job IDs to render correct initial bookmark state on JobCard
+    // 2. Fetch user's saved job IDs to render correct initial bookmark state on JobCard
+    try {
       const savedRes = await axios.get('/api/jobs/saved');
-      if (savedRes.data.success) {
-        const savedIds = savedRes.data.data.map(job => job._id.toString());
+      if (savedRes.data.success && Array.isArray(savedRes.data.data)) {
+        const savedIds = savedRes.data.data
+          .filter(Boolean)
+          .map(job => job._id?.toString() || job.toString())
+          .filter(Boolean);
         setSavedJobIds(savedIds);
       }
+    } catch (err) {
+      console.error('Fetch Saved Jobs Error:', err.message);
+    }
 
-      // 3. Fetch user's applied job IDs to render correct initial applied state on JobCard
+    // 3. Fetch user's applied job IDs to render correct initial applied state on JobCard
+    try {
       const appliedRes = await axios.get('/api/applications/my-applications');
-      if (appliedRes.data.success) {
+      if (appliedRes.data.success && Array.isArray(appliedRes.data.data)) {
         const appliedIds = appliedRes.data.data
           .map(app => app.jobId?._id || app.jobId)
           .filter(Boolean)
@@ -48,23 +65,16 @@ const Dashboard = () => {
         setAppliedJobIds(appliedIds);
       }
     } catch (err) {
-      console.error('Fetch Recommendations Error:', err.message);
-      setError('Could not connect to the recommendations server. Please ensure MongoDB is running.');
-    } finally {
-      setLoading(false);
+      console.error('Fetch Applied Jobs Error:', err.message);
     }
+
+    setLoading(false);
   };
 
   useEffect(() => {
     fetchRecommendations();
   }, []);
 
-  // Called automatically when ResumeUpload completes a successful parse
-  const handleUploadSuccess = () => {
-    fetchRecommendations(); // Refresh job recommendations immediately
-  };
-
-  // Called when bookmark save state toggles in a JobCard
   const handleSaveToggle = (jobId, isSaved) => {
     setSavedJobIds(prev => 
       isSaved ? [...prev, jobId.toString()] : prev.filter(id => id !== jobId.toString())
@@ -73,245 +83,210 @@ const Dashboard = () => {
 
   const userSkills = user?.skills || [];
   const hasUploadedResume = userSkills.length > 0;
+  
+  const avgMatch = recommendations.length > 0 
+    ? Math.round(recommendations.reduce((acc, curr) => acc + (curr.matchPercentage || 0), 0) / recommendations.length) 
+    : 0;
 
-  // ==========================================
-  // 🔍 Real-Time Frontend Filter Logic
-  // ==========================================
-  const filteredRecommendations = recommendations.filter((rec) => {
-    const matchesSearch = 
-      rec.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      rec.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      rec.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      rec.requiredSkills.some(skill => skill.toLowerCase().includes(searchTerm.toLowerCase()));
-
-    const matchesLocation = 
-      rec.location.toLowerCase().includes(locationFilter.toLowerCase());
-
-    const matchesRegion = 
-      regionFilter === 'all' ? true :
-      regionFilter === 'india' ? (rec.country && rec.country.toLowerCase() === 'india') :
-      regionFilter === 'international' ? (rec.country && rec.country.toLowerCase() !== 'india') :
-      regionFilter === 'remote' ? (rec.location.toLowerCase().includes('remote') || (rec.country && rec.country.toLowerCase() === 'remote')) : true;
-
-    return matchesSearch && matchesLocation && matchesRegion;
-  });
+  // Render top 3 job matches only for a clean dashboard summary
+  const topMatches = recommendations.slice(0, 3);
 
   return (
-    <div className="space-y-6">
+    <motion.div 
+      initial={{ opacity: 0, y: 15 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="space-y-8 w-full"
+    >
       
-      {/* Dashboard Top Header Banner */}
-      <div className="bg-gradient-to-r from-primary-500/10 to-indigo-500/10 dark:from-primary-600/5 dark:to-indigo-600/5 p-6 md:p-8 rounded-2xl border border-slate-100 dark:border-slate-850 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 transition-all duration-300">
-        <div className="space-y-1.5">
-          <h2 className="text-xl md:text-2xl font-extrabold text-slate-900 dark:text-white leading-none tracking-tight">
-            Welcome back, {user?.name}! 👋
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold leading-snug">
-            {hasUploadedResume 
-              ? `You have matched with ${recommendations.length} curated jobs based on your skills.`
-              : 'Upload your PDF resume to unlock custom AI skill matching scores!'
-            }
-          </p>
-        </div>
-        <div className="flex items-center gap-2 bg-white dark:bg-slate-900 px-3.5 py-2 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm font-bold text-xs">
-          <Sparkles className="w-4 h-4 text-yellow-500 animate-spin" />
-          <span className="text-slate-700 dark:text-slate-350">
-            System: <span className="text-primary-500">Active</span>
-          </span>
-        </div>
-      </div>
-
-      {/* Main Two-Column Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* 1. Sleek AI Premium Hero Panel */}
+      <div className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900 border border-slate-200/10 dark:border-slate-800/80 rounded-3xl p-6 md:p-8 shadow-2xl transition-all duration-300 text-left">
         
-        {/* LEFT COLUMN: Resume Upload & Skills List (4 span) */}
-        <div className="lg:col-span-4 space-y-6">
-          
-          {/* Card: Upload File */}
-          <div className="bg-white dark:bg-darkBg-card p-5 rounded-2xl border border-slate-100 dark:border-slate-800/80 shadow-md">
-            <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-200 uppercase tracking-wider mb-4">
-              Resume Analysis
-            </h3>
-            <ResumeUpload onUploadSuccess={handleUploadSuccess} />
+        {/* Glow Effects inside header */}
+        <div className="absolute -top-24 -left-24 w-96 h-96 bg-purple-500/25 dark:bg-purple-650/15 rounded-full blur-[100px] pointer-events-none animate-pulse"></div>
+        <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-indigo-500/20 dark:bg-indigo-650/10 rounded-full blur-[100px] pointer-events-none animate-pulse" style={{ animationDelay: '1s' }}></div>
+        
+        <div className="relative z-10 space-y-6">
+          {/* Pill Tag */}
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/60 dark:bg-slate-850/10 border border-slate-700/50 dark:border-slate-700/30 text-[10px] font-bold text-slate-350 dark:text-slate-355 shadow-inner">
+            <span className="flex h-2 w-2 relative">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            </span>
+            <span className="flex items-center gap-1 uppercase tracking-wider">
+              <Sparkles className="w-3.5 h-3.5 text-purple-400 animate-pulse" />
+              AI Automation active
+            </span>
           </div>
 
-          {/* Card: Extracted Skills */}
-          <div className="bg-white dark:bg-darkBg-card p-5 rounded-2xl border border-slate-100 dark:border-slate-800/80 shadow-md">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                My Skills ({userSkills.length})
-              </h3>
-              <FileText className="w-4 h-4 text-slate-400" />
-            </div>
+          {/* Main Header Text */}
+          <div className="space-y-3">
+            <h1 className="text-3xl md:text-4xl font-extrabold text-white leading-tight tracking-tight">
+              Welcome back, <br />
+              <span className="bg-gradient-to-r from-primary-300 via-indigo-300 to-purple-400 bg-clip-text text-transparent drop-shadow-sm font-black">
+                {user?.name}
+              </span>
+            </h1>
+            <p className="text-xs text-slate-400 leading-relaxed max-w-xl font-medium">
+              Your autonomous AI Career Agent is enqueued. Below is the parsed metrics summary. Configure Naukri.com auto-apply configurations or modify your target skill sets to match real-time positions.
+            </p>
+          </div>
 
-            {hasUploadedResume ? (
-              <div className="flex flex-wrap gap-2 pt-1">
-                {userSkills.map((skill) => (
-                  <span
-                    key={skill}
-                    className="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-green-50/70 border border-green-200 dark:bg-green-950/20 dark:border-green-900/50 text-green-700 dark:text-green-400"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5 text-green-500" />
-                    {skill}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-6 px-4 bg-slate-50 dark:bg-slate-900/20 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
-                <AlertTriangle className="w-6 h-6 text-amber-500 mx-auto mb-2" />
-                <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                  No skills identified yet
-                </p>
-                <p className="text-[10px] text-slate-400 mt-1">
-                  Upload a PDF resume in the dropzone above to extract skills.
-                </p>
-              </div>
-            )}
+          {/* Stats Bar */}
+          <div className="pt-6 border-t border-slate-800/80 grid grid-cols-2 md:grid-cols-4 gap-4 text-left font-mono">
+            <div>
+              <p className="text-[8px] font-bold uppercase tracking-widest text-slate-500">ATS Match score</p>
+              <h3 className="text-xl font-extrabold text-white mt-1">{avgMatch}%</h3>
+            </div>
+            <div>
+              <p className="text-[8px] font-bold uppercase tracking-widest text-slate-500">Extracted Skills</p>
+              <h3 className="text-xl font-extrabold text-white mt-1">{userSkills.length} Chips</h3>
+            </div>
+            <div>
+              <p className="text-[8px] font-bold uppercase tracking-widest text-slate-500">Auto-Apply Queue</p>
+              <h3 className="text-xl font-extrabold text-white mt-1">{user?.autoApplyJobs?.length || 0} Jobs</h3>
+            </div>
+            <div>
+              <p className="text-[8px] font-bold uppercase tracking-widest text-slate-500">Internal Submits</p>
+              <h3 className="text-xl font-extrabold text-white mt-1">{appliedJobIds.length} Roles</h3>
+            </div>
           </div>
 
         </div>
+      </div>
 
-        {/* RIGHT COLUMN: Jobs & Filters (8 span) */}
-        <div className="lg:col-span-8 space-y-6">
-
-          {/* Alert: If resume is NOT uploaded */}
-          {!hasUploadedResume && (
-            <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 flex items-start gap-3 text-xs text-amber-800 dark:text-amber-400">
-              <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-500 flex-shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <p className="font-extrabold">Resume Upload Required for Custom Match Percentage</p>
-                <p className="text-slate-600 dark:text-slate-400 leading-normal">
-                  The jobs listed below represent all vacancies in the database. Please drag/upload your PDF resume in the left panel to scan for matching skills and compute custom match scores.
-                </p>
-              </div>
+      {/* 2. Three Column Workspace Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+        
+        {/* Card 1: Resume Status */}
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
+          <div className="space-y-3">
+            <div className="h-9 w-9 rounded-2xl bg-purple-500/10 text-purple-600 flex items-center justify-center">
+              <FileText className="w-5 h-5" />
             </div>
-          )}
-
-          {/* Search, Filter, and Query Section */}
-          <div className="bg-white dark:bg-darkBg-card p-4 rounded-2xl border border-slate-100 dark:border-slate-800/80 shadow-md space-y-4">
-            
-            {/* Real-time Filter inputs */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              
-              {/* Keyword Search */}
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                  <Search className="w-4 h-4" />
-                </div>
-                <input
-                  type="text"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="block w-full pl-9 pr-3 py-2 text-xs border border-slate-200 dark:border-slate-850 rounded-xl bg-slate-50/50 dark:bg-slate-900/50 text-slate-850 dark:text-white focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500"
-                  placeholder="Search job title, company, or skills..."
-                />
-              </div>
-
-              {/* Location Filter */}
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                  <MapPin className="w-4 h-4" />
-                </div>
-                <input
-                  type="text"
-                  value={locationFilter}
-                  onChange={(e) => setLocationFilter(e.target.value)}
-                  className="block w-full pl-9 pr-3 py-2 text-xs border border-slate-200 dark:border-slate-850 rounded-xl bg-slate-50/50 dark:bg-slate-900/50 text-slate-850 dark:text-white focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500"
-                  placeholder="Filter by location (e.g. Remote, NY)..."
-                />
-              </div>
-
-            </div>
-
-            {/* Quick Region Filters */}
-            <div className="flex flex-wrap gap-2 pt-3 border-t border-slate-100 dark:border-slate-800/60">
-              <span className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 self-center mr-2">
-                Quick Filters:
-              </span>
-              {[
-                { id: 'all', label: '🌐 All Opportunities' },
-                { id: 'india', label: '🇮🇳 India Jobs' },
-                { id: 'international', label: '✈️ International Jobs' },
-                { id: 'remote', label: '🏠 Remote Jobs' }
-              ].map((pill) => (
-                <button
-                  key={pill.id}
-                  onClick={() => setRegionFilter(pill.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 border ${
-                    regionFilter === pill.id
-                      ? 'bg-primary-500 border-primary-500 text-white shadow-md shadow-primary-500/10'
-                      : 'bg-slate-50 dark:bg-slate-900/30 border-slate-150 dark:border-slate-800 text-slate-650 dark:text-slate-350 hover:bg-slate-100 dark:hover:bg-slate-900/60'
-                  }`}
-                >
-                  {pill.label}
-                </button>
-              ))}
-            </div>
-
+            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">Resume Profiler</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-normal font-medium">
+              Keep your competencies up to date. Parse your latest projects and accomplishments in real-time.
+            </p>
           </div>
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-850 mt-4 flex items-center justify-between">
+            <span className="text-[10px] font-bold text-slate-400 uppercase">
+              {hasUploadedResume ? "Resume Parsed" : "No Resume Uploaded"}
+            </span>
+            <Link to="/resume" className="text-xs font-extrabold text-primary-500 hover:text-primary-650 flex items-center gap-1">
+              <span>Setup</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
 
-          {/* Jobs Listing Container */}
-          {loading ? (
-            <div className="space-y-4">
-              {/* Skeleton loading cards for wow-factor professional feel */}
-              {[1, 2, 3].map((n) => (
-                <div key={n} className="bg-white dark:bg-darkBg-card rounded-2xl p-6 border border-slate-100 dark:border-slate-800/80 shadow-md animate-pulse space-y-4">
-                  <div className="flex justify-between items-start">
-                    <div className="space-y-2 flex-1">
-                      <div className="h-3 w-20 bg-slate-200 dark:bg-slate-800 rounded"></div>
-                      <div className="h-5 w-48 bg-slate-200 dark:bg-slate-800 rounded"></div>
-                      <div className="h-3 w-32 bg-slate-200 dark:bg-slate-800 rounded"></div>
-                    </div>
-                    <div className="h-10 w-10 bg-slate-200 dark:bg-slate-800 rounded-full"></div>
-                  </div>
-                  <div className="h-4 w-full bg-slate-200 dark:bg-slate-800 rounded"></div>
-                  <div className="flex gap-2">
-                    <div className="h-6 w-16 bg-slate-200 dark:bg-slate-800 rounded-lg"></div>
-                    <div className="h-6 w-16 bg-slate-200 dark:bg-slate-800 rounded-lg"></div>
-                    <div className="h-6 w-16 bg-slate-200 dark:bg-slate-800 rounded-lg"></div>
-                  </div>
-                </div>
-              ))}
+        {/* Card 2: Auto Apply Desk */}
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
+          <div className="space-y-3">
+            <div className="h-9 w-9 rounded-2xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center">
+              <Cpu className="w-5 h-5" />
             </div>
-          ) : error ? (
-            <div className="text-center p-8 bg-white dark:bg-darkBg-card border border-red-200 dark:border-red-950/20 rounded-2xl shadow-md">
-              <AlertTriangle className="w-8 h-8 text-red-500 mx-auto mb-3" />
-              <p className="font-bold text-slate-800 dark:text-slate-250 text-sm">Server Connection Error</p>
-              <p className="text-xs text-red-655 dark:text-red-400 mt-1 max-w-sm mx-auto">{error}</p>
-            </div>
-          ) : filteredRecommendations.length === 0 ? (
-            <div className="text-center p-12 bg-white dark:bg-darkBg-card border border-slate-100 dark:border-slate-800/80 rounded-2xl shadow-md space-y-4">
-              <div className="h-12 w-12 rounded-full bg-slate-50 dark:bg-slate-900/30 flex items-center justify-center mx-auto text-slate-400">
-                <SlidersHorizontal className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="font-bold text-slate-850 dark:text-slate-200 text-sm">
-                  No matching jobs found
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 max-w-sm mx-auto">
-                  Try adjusting your search queries, clearing location filters, or uploading a resume with more diverse skills.
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {filteredRecommendations.map((job) => (
-                <JobCard
-                  key={job._id}
-                  job={job}
-                  initialIsSaved={savedJobIds.includes(job._id.toString())}
-                  initialHasApplied={appliedJobIds.includes(job._id.toString())}
-                  onSaveToggle={handleSaveToggle}
-                  onApplySuccess={(jobId) => setAppliedJobIds(prev => [...prev, jobId.toString()])}
-                />
-              ))}
-            </div>
-          )}
+            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">Auto-Apply Desk</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-normal font-medium">
+              Configure Naukri credentials. Set region preferences and watch applications deliver on your behalf.
+            </p>
+          </div>
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-850 mt-4 flex items-center justify-between">
+            <span className="text-[10px] font-bold text-slate-400 uppercase">
+              Queue: {user?.autoApplyJobs?.length || 0} active
+            </span>
+            <Link to="/auto-apply" className="text-xs font-extrabold text-primary-500 hover:text-primary-650 flex items-center gap-1">
+              <span>Configure</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
 
+        {/* Card 3: Saved Opportunities */}
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
+          <div className="space-y-3">
+            <div className="h-9 w-9 rounded-2xl bg-emerald-500/10 text-emerald-650 flex items-center justify-center">
+              <Send className="w-5 h-5" />
+            </div>
+            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">Applied Jobs</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-normal font-medium">
+              Track live job submissions, monitor AI feedback, and follow up on pending recruiter updates.
+            </p>
+          </div>
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-850 mt-4 flex items-center justify-between">
+            <span className="text-[10px] font-bold text-slate-400 uppercase">
+              Submitted: {appliedJobIds.length} roles
+            </span>
+            <Link to="/applications" className="text-xs font-extrabold text-primary-500 hover:text-primary-650 flex items-center gap-1">
+              <span>Track</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
         </div>
 
       </div>
 
-    </div>
+      {/* 3. Top Recommended Matches Grid */}
+      <div className="space-y-4 text-left">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-200/50 dark:border-slate-800">
+          <h2 className="text-base font-extrabold text-slate-900 dark:text-white">Top Match Recommendations</h2>
+          <Link to="/jobs" className="text-xs font-extrabold text-primary-500 hover:text-primary-650 flex items-center gap-1">
+            <span>Browse All vacancies</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+
+        {/* Alert if no resume */}
+        {!hasUploadedResume && (
+          <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 flex items-start gap-3 text-xs text-amber-800 dark:text-amber-400 shadow-sm">
+            <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-500 flex-shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <p className="font-extrabold">Resume Upload Required for Custom Match Percentage</p>
+              <p className="text-slate-605 dark:text-slate-400 leading-normal">
+                Please upload your PDF resume in the <Link to="/resume" className="font-extrabold text-primary-600 dark:text-primary-400 hover:underline">Profiler Desk</Link> to optimize AI ratings.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="space-y-4">
+            {[1, 2].map((n) => (
+              <div key={n} className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/50 dark:border-slate-800 shadow-sm animate-pulse space-y-4">
+                <div className="flex justify-between items-start">
+                  <div className="h-5 w-48 bg-slate-200 dark:bg-slate-800 rounded"></div>
+                  <div className="h-10 w-10 bg-slate-200 dark:bg-slate-800 rounded-full"></div>
+                </div>
+                <div className="h-4 w-full bg-slate-200 dark:bg-slate-800 rounded"></div>
+              </div>
+            ))}
+          </div>
+        ) : error ? (
+          <div className="text-center p-8 bg-white dark:bg-slate-900 border border-red-200 dark:border-red-950/20 rounded-2xl shadow-sm">
+            <AlertTriangle className="w-8 h-8 text-red-500 mx-auto mb-3" />
+            <p className="font-bold text-slate-800 dark:text-slate-250 text-sm">Server Connection Error</p>
+            <p className="text-xs text-red-655 dark:text-red-400 mt-1 max-w-sm mx-auto">{error}</p>
+          </div>
+        ) : topMatches.length === 0 ? (
+          <div className="text-center py-10 bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800 rounded-3xl shadow-sm">
+            <p className="font-bold text-slate-700 dark:text-slate-400 text-xs">No Recommendations Found</p>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {topMatches.map((job) => (
+              <JobCard
+                key={job._id}
+                job={job}
+                initialIsSaved={savedJobIds.includes(job._id.toString())}
+                initialHasApplied={appliedJobIds.includes(job._id.toString())}
+                onSaveToggle={handleSaveToggle}
+                onApplySuccess={(jobId) => setAppliedJobIds(prev => [...prev, jobId.toString()])}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+    </motion.div>
   );
 };
 
